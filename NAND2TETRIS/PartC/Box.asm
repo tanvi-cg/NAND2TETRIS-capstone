@@ -1,0 +1,86 @@
+// K = 22: 48 pixels (3 words) wide, 20 rows tall, starts at row 22.
+// Each screen row is 32 words. Draw/erase 3 words, then skip 29 words.
+(START)
+    @KBD
+    D=M
+    @DRAW
+    D;JNE
+    @CLEAR
+    0;JMP
+
+(DRAW)
+    @17088
+    D=A
+    @R13
+    M=D
+    @20
+    D=A
+    @R14
+    M=D
+
+(DRAW_ROW)
+    @3
+    D=A
+    @R15
+    M=D
+(DRAW_WORD)
+    @R13
+    A=M
+    M=-1
+    @R13
+    M=M+1
+    @R15
+    M=M-1
+    D=M
+    @DRAW_WORD
+    D;JGT
+    // Advance from the end of the 3-word box segment to next screen row.
+    @29
+    D=A
+    @R13
+    M=D+M
+    @R14
+    M=M-1
+    D=M
+    @DRAW_ROW
+    D;JGT
+    @START
+    0;JMP
+
+(CLEAR)
+    @17088
+    D=A
+    @R13
+    M=D
+    @20
+    D=A
+    @R14
+    M=D
+
+(CLEAR_ROW)
+    @3
+    D=A
+    @R15
+    M=D
+(CLEAR_WORD)
+    @R13
+    A=M
+    M=0
+    @R13
+    M=M+1
+    @R15
+    M=M-1
+    D=M
+    @CLEAR_WORD
+    D;JGT
+    @29
+    D=A
+    @R13
+    M=D+M
+    @R14
+    M=M-1
+    D=M
+    @CLEAR_ROW
+    D;JGT
+    @START
+    0;JMP

@@ -1,0 +1,41 @@
+// Hack CPU: executes A-instructions and C-instructions.
+CHIP CPU {
+    IN inM[16], instruction[16], reset;
+    OUT outM[16], writeM, addressM[15], pc[15];
+
+    PARTS:
+    // A register loads an A-instruction or the ALU result when dest A is set.
+    Not(in=instruction[15], out=isAInstruction);
+    And(a=instruction[15], b=instruction[5], out=loadAFromALU);
+    Or(a=isAInstruction, b=loadAFromALU, out=loadA);
+    Mux16(a=instruction, b=outM, sel=instruction[15], out=aIn);
+    ARegister(in=aIn, load=loadA, out=aReg, out[0..14]=addressM);
+
+    // D register loads when a C-instruction has dest D set.
+    And(a=instruction[15], b=instruction[4], out=loadD);
+    DRegister(in=outM, load=loadD, out=dReg);
+
+    // ALU y input is A or memory, selected by the a-bit.
+    Mux16(a=aReg, b=inM, sel=instruction[12], out=aluY);
+    ALU(x=dReg, y=aluY,
+        zx=instruction[11], nx=instruction[10],
+        zy=instruction[9], ny=instruction[8],
+        f=instruction[7], no=instruction[6],
+        out=outM, zr=zr, ng=ng);
+
+    // Memory write is enabled by the C-instruction M destination bit.
+    And(a=instruction[15], b=instruction[3], out=writeM);
+
+    // Compute whether the selected jump condition is true.
+    Not(in=zr, out=notZr);
+    Not(in=ng, out=notNg);
+    And(a=notNg, b=notZr, out=positive);
+    And(a=instruction[0], b=ng, out=jlt);
+    And(a=instruction[1], b=zr, out=jeq);
+    And(a=instruction[2], b=positive, out=jgt);
+    Or(a=jlt, b=jeq, out=jump1);
+    Or(a=jump1, b=jgt, out=jumpCondition);
+    And(a=instruction[15], b=jumpCondition, out=doJump);
+
+    PC(in=aReg, load=doJump, inc=true, reset=reset, out[0..14]=pc);
+}

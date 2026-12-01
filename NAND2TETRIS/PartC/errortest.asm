@@ -1,0 +1,5 @@
+@2
+D=A
+INVALID
+@0
+0;JMP
